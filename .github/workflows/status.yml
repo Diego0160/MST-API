@@ -1,0 +1,22 @@
+name: Update Teams Status
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install python
+        uses: actions/setup-python@v5
+        with:
+          python-version: 3.11
+
+      - run: pip install playwright
+      - run: playwright install
+
+      - run: python script.py
