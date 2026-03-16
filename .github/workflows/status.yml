@@ -1,22 +1,43 @@
-name: Update Teams Status
+# .github/workflows/status.yml
+name: Teams Status Scheduler
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "0 */3 * * *"
+    - cron: "30 1-23/3 * * *"
 
 jobs:
-  run:
+  update-status:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: 3.11
+          python-version: "3.11"
 
-      - run: pip install playwright
-      - run: playwright install
+      - name: Install requirements
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - run: python script.py
+      - name: Install Playwright browsers
+        run: |
+          python -m playwright install --with-deps
+
+      - name: Create session.json from SECRET (if provided)
+        if: secrets.SESSION_JSON != ''
+        run: |
+          echo "${{ secrets.SESSION_JSON }}" > session.json
+
+      - name: Start fake API
+        run: |
+          nohup uvicorn api:app --host 127.0.0.1 --port 8000 > api.log 2>&1 &
+          sleep 5
+
+      - name: Run Teams client
+        env:
+          FAKE_API_URL: "http://127.0.0.1:8000/status"
+          SESSION_FILE: "session.json"
+        run: python teams_client.py
