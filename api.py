@@ -1,8 +1,10 @@
 # api.py
 from fastapi import FastAPI
-from datetime import datetime, time
+from datetime import datetime
 from zoneinfo import ZoneInfo
-from schedules import SCHEDULE
+from schedules import SCHEDULE, HOLIDAYS
+
+import os
 
 app = FastAPI(title="Teams Status Fake API")
 
@@ -12,10 +14,16 @@ CATS = {
     "IDLE":     "/\\____/\\\n( ^ω^ )",     # libre
     "LOADING":  "/\\____/\\\n( -ω- )",     # cargando
     "ERROR":    "/\\____/\\\n( x_x )",     # error
-    "SLEEPING": "/\\____/\\\n( -.- ) zzz"  # durmiendo
+    "SLEEPING": "/\\____/\\\n( -.- ) zzz", # durmiendo
+    "HOLIDAY":  "/\\____/\\\n( ⌐■_■ )"     # vacaciones
 }
 
-TZ = ZoneInfo("America/Bogota")
+TZ_NAME = os.environ.get("TIMEZONE", "America/Bogota")
+try:
+    TZ = ZoneInfo(TZ_NAME)
+except Exception:
+    # Fallback in case of invalid timezone string
+    TZ = ZoneInfo("UTC")
 
 def now_local():
     return datetime.now(TZ)
@@ -25,6 +33,10 @@ def is_sleeping(dt):
     h = dt.hour
     return (h >= 22) or (h < 6)
 
+def is_holiday(dt):
+    date_str = dt.strftime("%Y-%m-%d")
+    return date_str in HOLIDAYS
+
 @app.get("/status")
 def get_status():
     """
@@ -33,7 +45,8 @@ def get_status():
     """
     try:
         dt = now_local()
-        day = dt.strftime("%A")
+        day = dt.weekday() # 0 = Monday, ..., 6 = Sunday
+
         current = dt.strftime("%H:%M")
 
         # default
@@ -43,6 +56,8 @@ def get_status():
         # sleeping overrides everything
         if is_sleeping(dt):
             state = "SLEEPING"
+        elif is_holiday(dt):
+            state = "HOLIDAY"
         else:
             # check schedule only if day is in SCHEDULE
             if day in SCHEDULE:
