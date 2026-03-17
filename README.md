@@ -1,4 +1,4 @@
-# Teams Status Automator (MST-API)
+# Teams Status Automator (MST-API) | WIP!!!
 
 *[English](README-en.md) | [日本語](README-jp.md)*
 
