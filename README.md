@@ -53,7 +53,7 @@ Por defecto, la API usa la zona horaria `America/Bogota`. Puedes cambiar esto ed
 
 ---
 
-## ⚙️ Uso Local y Lua
+## Uso Local y Lua
 
 También puedes utilizar la API para cosas fuera de Teams (ej. Mostrar tu estado en un Widget de escritorio vía Lua o Discord RPC).
 Simplemente corre:
