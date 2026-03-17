@@ -20,40 +20,56 @@ def update_teams_status(message):
         page.goto("https://teams.microsoft.com", wait_until="domcontentloaded")
 
         try:
-            page.wait_for_selector("button[aria-label='Profile']", timeout=5000)
-            page.click("button[aria-label='Profile']")
-            page.wait_for_selector("text=Set status message", timeout=5000)
-            page.click("text=Set status message")
+            profile_btn = page.get_by_label("Profile", exact=True)
+            profile_btn.wait_for(state="visible", timeout=8000)
+            profile_btn.click()
+
+            status_btn = page.get_by_text("Set status message")
+            status_btn.wait_for(state="visible", timeout=5000)
+            status_btn.first.click()
         except PWTimeout:
+            if "login." in page.url or page.get_by_text("Sign in").count() > 0:
+                raise RuntimeError("CRITICAL: Session expired! Redirected to login page. Please generate and upload a new session.json SECRET.")
+
             try:
-                page.wait_for_selector("button[aria-label='Set status message']", timeout=5000)
-                page.click("button[aria-label='Set status message']")
+                direct_btn = page.get_by_label("Set status message")
+                direct_btn.wait_for(state="visible", timeout=5000)
+                direct_btn.click()
             except PWTimeout:
                 try:
                     page.keyboard.press("Control+E")
-                    page.wait_for_timeout(500)
-                    page.fill("input[aria-label='Search']", "Set status message")
+                    search_input = page.get_by_placeholder("Search")
+                    search_input.wait_for(state="visible", timeout=3000)
+                    search_input.fill("Set status message")
                     page.wait_for_timeout(500)
                     page.keyboard.press("Enter")
                 except Exception:
-                    raise RuntimeError("Unable to open Set status message UI in Teams - selector mismatch")
+                    raise RuntimeError("Unable to open 'Set status message' UI in Teams - all selectors and fallbacks failed")
 
         try:
-            page.wait_for_selector("textarea", timeout=5000)
-            page.fill("textarea", message)
-        except PWTimeout:
-            try:
-                page.wait_for_selector("div[role='textbox']", timeout=5000)
-                page.fill("div[role='textbox']", message)
-            except PWTimeout:
-                raise RuntimeError("Could not find status message textbox")
+            textarea = page.locator("textarea")
+            if textarea.count() > 0:
+                textarea.first.fill(message)
+            else:
+                textbox = page.get_by_role("textbox")
+                textbox.first.wait_for(state="visible", timeout=5000)
+                textbox.first.fill(message)
+        except Exception:
+            raise RuntimeError("Could not find status message input field")
 
+        saved = False
         for label in ["Done", "Save", "Set status message", "Apply"]:
             try:
-                page.click(f"button:has-text('{label}')", timeout=3000)
-                break
+                btn = page.get_by_role("button", name=label)
+                if btn.count() > 0:
+                    btn.first.click(timeout=3000)
+                    saved = True
+                    break
             except Exception:
                 continue
+                
+        if not saved:
+            page.keyboard.press("Enter")
 
         page.wait_for_timeout(1500)
         context.close()
